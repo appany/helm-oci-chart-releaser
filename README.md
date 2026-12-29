@@ -122,6 +122,10 @@ inputs:
     required: false
     default: 'false'
     description: Update chart dependencies before packaging (Default 'false')
+  push_retries:
+    required: false
+    default: '0'
+    description: How often to retry a failed push, with a delay that starts at 5 seconds and doubles (Default '0')
 ```
 
 ## Outputs

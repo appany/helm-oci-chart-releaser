@@ -49,6 +49,10 @@ inputs:
     required: false
     default: 'false'
     description: Update chart dependencies before packaging (Default 'false')
+  push_retries:
+    required: false
+    default: '0'
+    description: How often to retry a failed push, with a delay that starts at 5 seconds and doubles (Default '0')
 outputs:
   image:
     value: ${{ steps.output.outputs.image }}
@@ -96,7 +100,14 @@ runs:
           exit 1
         fi
 
-        helm push '${{ steps.prepare-variables.outputs.chart-file }}' 'oci://${{ inputs.registry }}/${{ inputs.repository }}'
+        attempt=0
+        until helm push '${{ steps.prepare-variables.outputs.chart-file }}' 'oci://${{ inputs.registry }}/${{ inputs.repository }}'; do
+          [ "$attempt" -lt '${{ inputs.push_retries }}' ] || exit 1
+          delay=$((5 << attempt))
+          attempt=$((attempt + 1))
+          echo "::warning::helm push failed, retry $attempt of ${{ inputs.push_retries }} in ${delay}s"
+          sleep "$delay"
+        done
       env:
         HELM_EXPERIMENTAL_OCI: '1'
 
